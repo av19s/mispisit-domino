@@ -20,80 +20,90 @@ namespace domino
             Player = player ?? throw new ArgumentNullException(nameof(player));
         }
 
-        // Выполнить один ход
+        // Выполнение одного хода
         public void Handle(Game game, TKoloda koloda)
         {
-            if (game == null || koloda == null)
+            if (game == null)
             {
-                throw new ArgumentNullException();
+                throw new ArgumentNullException(nameof(game));
             }
 
-            LastTurnSucceeded = false;
-
-            if (TryMakeMove(game))
+            if (koloda == null)
             {
-                LastTurnSucceeded = true;
-                return;
+                throw new ArgumentNullException(nameof(koloda));
             }
 
-            if (koloda.BoneCount > 0)
+            // Пытаемся сделать ход
+            LastTurnSucceeded = TryMakeMove(game);
+
+            // Если ход невозможен, берём одну кость
+            if (!LastTurnSucceeded && koloda.BoneCount > 0)
             {
                 Player.TakeBone(koloda);
+
                 Console.WriteLine($"{Player.Name} взял одну кость");
 
-                if (TryMakeMove(game))
+                LastTurnSucceeded = TryMakeMove(game);
+            }
+
+            // Если ход по-прежнему невозможен
+            if (!LastTurnSucceeded)
+            {
+                SkipTurn();
+            }
+        }
+
+        // Выполнение стартового хода
+        private bool TryMakeFirstMove(Game game)
+        {
+            int? min_double = Player.GetMinDouble();
+            int min_sum = Player.GetMinSum();
+
+            for (int i = 0; i < Player.BoneCount; i++)
+            {
+                TBone bone = Player.GetBone(i);
+
+                if (min_double != null)
                 {
-                    LastTurnSucceeded = true;
-                    return;
+                    // Ищем младший дубль
+                    if (bone.Left == min_double.Value &&
+                        bone.Right == min_double.Value)
+                    {
+                        return game.TryPlayBone(Player, i, false);
+                    }
+                }
+                else
+                {
+                    // Ищем кость с минимальной суммой
+                    if (bone.Left + bone.Right == min_sum)
+                    {
+                        return game.TryPlayBone(Player, i, false);
+                    }
                 }
             }
 
-            SkipTurn();
+            return false;
         }
 
         // Попытка сделать ход
         private bool TryMakeMove(Game game)
         {
-            // Если стол пустой, выбираем стартовую кость
+            // Если стол пустой, выполняем стартовый ход
             if (game.IsTableEmpty)
             {
-                int? min_double = Player.GetMinDouble();
-                int min_sum = Player.GetMinSum();
-
-                for (int i = 0; i < Player.BoneCount; i++)
-                {
-                    TBone bone = Player.GetBone(i);
-
-                    if (min_double != null)
-                    {
-                        // Ищем младший дубль
-                        if (bone.Left == min_double.Value &&
-                            bone.Right == min_double.Value)
-                        {
-                            return game.TryPlayBone(Player, i, false);
-                        }
-                    }
-                    else
-                    {
-                        // Если дублей нет, ищем кость с минимальной суммой
-                        if (bone.Left + bone.Right == min_sum)
-                        {
-                            return game.TryPlayBone(Player, i, false);
-                        }
-                    }
-                }
-
-                return false;
+                return TryMakeFirstMove(game);
             }
 
-            // Обычный ход - перебор костей
+            // Перебираем кости игрока
             for (int i = 0; i < Player.BoneCount; i++)
             {
+                // Пробуем поставить справа
                 if (game.TryPlayBone(Player, i, false))
                 {
                     return true;
                 }
 
+                // Пробуем поставить слева
                 if (game.TryPlayBone(Player, i, true))
                 {
                     return true;
@@ -106,8 +116,6 @@ namespace domino
         // Пропуск хода
         private void SkipTurn()
         {
-            LastTurnSucceeded = false;
-
             Console.WriteLine($"{Player.Name} пропускает ход");
         }
     }

@@ -13,7 +13,7 @@ namespace domino
         private readonly List<TBone> _bones = new List<TBone>();
 
         // Имя игрока
-        public string Name { get; private set; }
+        public string Name { get; }
 
         // Конструктор класса Player
         public Player(Controller controller, string name)
@@ -36,20 +36,22 @@ namespace domino
             _bones.Add(bone);
         }
 
-        // Метод для получения минимальной суммы значений костей игрока
+        // Получение минимальной суммы одной кости игрока
         public int GetMinSum()
         {
-            int minSum = int.MaxValue;
+            int min_sum = int.MaxValue;
 
-            foreach(TBone bone in _bones)
+            foreach (TBone bone in _bones)
             {
-                if (bone.Left + bone.Right < minSum)
+                int sum = bone.Left + bone.Right;
+
+                if (sum < min_sum)
                 {
-                    minSum = bone.Left + bone.Right;
+                    min_sum = sum;
                 }
             }
 
-            return minSum;
+            return min_sum;
         }
 
         // Метод для получения оставшихся очков игрока
@@ -127,23 +129,6 @@ namespace domino
             _bones.RemoveAt(index);
 
             return bone;
-        }
-
-        // Метод для проверки наличия кости, которую можно сыграть
-        public bool HasPlayableBone(int left_end, int right_end)
-        {
-            foreach (TBone bone in _bones)
-            {
-                if (bone.Left == left_end ||
-                    bone.Right == left_end ||
-                    bone.Left == right_end ||
-                    bone.Right == right_end)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
     }
 }

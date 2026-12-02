@@ -1,13 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using System.Collections.Generic;
 
 namespace domino
 {
     public class GamePull
     {
-        /// Список всех игр
-        private List<Game> _games = new List<Game>();
+        // Список всех игр
+        private readonly List<Game> _games = new List<Game>();
 
         // Метод для создания новой игры
         public Game create_game()

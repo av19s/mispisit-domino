@@ -6,8 +6,8 @@ namespace domino
 {
     public class TBone
     {
-        public int Left { get; private set; }
-        public int Right { get; private set; }
+        public int Left { get; }
+        public int Right { get; }
 
         // Конструктор класса TBone
         public TBone(int left, int right)

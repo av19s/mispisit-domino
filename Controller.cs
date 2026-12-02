@@ -19,20 +19,28 @@ namespace domino
 
         public Game start_game(List<Player> players)
         {
+            // Проверяем количество игроков
             if (players == null || players.Count < 2 || players.Count > 4)
             {
-                throw new ArgumentException("Количество игроков должно быть от 2 до 4");
-            }
-
-            if (players[0] == null ||
-                players[1] == null ||
-                object.ReferenceEquals(players[0], players[1]))
-            {
                 throw new ArgumentException(
-                    "Необходимо передать двух разных игроков"
+                    "Количество игроков должно быть от 2 до 4"
                 );
             }
 
+            // Проверяем уникальность игроков
+            HashSet<Player> unique_players = new HashSet<Player>();
+
+            foreach (Player player in players)
+            {
+                if (player == null || !unique_players.Add(player))
+                {
+                    throw new ArgumentException(
+                        "Игроки должны существовать и не повторяться"
+                    );
+                }
+            }
+
+            // Создаём игру, колоду и рефери
             Game game = create_game();
 
             TKoloda koloda = new TKoloda();

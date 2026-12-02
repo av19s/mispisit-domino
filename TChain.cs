@@ -58,19 +58,19 @@ namespace domino
             }
 
             int left_end = GetLeftEnd();
-            TBone table_bone = bone;
 
-            if (bone.Right == left_end)
-            {
-                // Кость подходит без разворота
-            }
-            else if (bone.Left == left_end)
-            {
-                table_bone = new TBone(bone.Right, bone.Left);
-            }
-            else
+            // Проверяем, подходит ли кость
+            if (bone.Right != left_end && bone.Left != left_end)
             {
                 return false;
+            }
+
+            TBone table_bone = bone;
+
+            // Разворачиваем кость при необходимости
+            if (bone.Right != left_end)
+            {
+                table_bone = new TBone(bone.Right, bone.Left);
             }
 
             _left_bones[_left_count] = table_bone;
@@ -93,19 +93,19 @@ namespace domino
             }
 
             int right_end = GetRightEnd();
-            TBone table_bone = bone;
 
-            if (bone.Left == right_end)
-            {
-                // Кость подходит без разворота
-            }
-            else if (bone.Right == right_end)
-            {
-                table_bone = new TBone(bone.Right, bone.Left);
-            }
-            else
+            // Проверяем подходит ли кость
+            if (bone.Left != right_end && bone.Right != right_end)
             {
                 return false;
+            }
+
+            TBone table_bone = bone;
+
+            // Разворачиваем кость при необходимости
+            if (bone.Left != right_end)
+            {
+                table_bone = new TBone(bone.Right, bone.Left);
             }
 
             _right_bones[_right_count] = table_bone;

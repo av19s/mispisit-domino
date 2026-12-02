@@ -35,10 +35,12 @@ namespace domino
                 _handlers.Add(new PlayerHandler(player));
             }
 
-            for (int i = 0; i < _handlers.Count; i++)
+            int count = _handlers.Count;
+
+            for (int i = 0; i < count; i++)
             {
-                _handlers[i].Successor = _handlers[(i + 1) % _handlers.Count];
-                _handlers[i].Previous = _handlers[(i - 1 + _handlers.Count) % _handlers.Count];
+                _handlers[i].Successor = _handlers[(i + 1) % count];
+                _handlers[i].Previous = _handlers[(i - 1 + count) % count];
             }
 
             _current_handler = _handlers[0];
@@ -57,7 +59,10 @@ namespace domino
         // Передача хода следующему игроку
         public void next_turn()
         {
-            _current_handler = CurrentHandler.Successor!;
+            _current_handler = CurrentHandler.Successor
+                ?? throw new InvalidOperationException(
+                    "Следующий игрок не определён"
+                );
         }
 
         // Отображение расположения игроков
@@ -136,6 +141,13 @@ namespace domino
             }
 
             int first_index = WhoFirst(players);
+
+            if (first_index == -1)
+            {
+                throw new InvalidOperationException(
+                    "Не удалось определить первого игрока"
+                );
+            }
 
             _current_handler = _handlers[first_index];
 

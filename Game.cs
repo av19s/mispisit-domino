@@ -117,90 +117,6 @@ namespace domino
             koloda.ShowRemainingBones();
         }
 
-        // Поиск стартовой кости
-        private int find_first_bone_index(Player player)
-        {
-            int? min_double = player.GetMinDouble();
-            int min_sum = player.GetMinSum();
-
-            for (int i = 0; i < player.BoneCount; i++)
-            {
-                TBone bone = player.GetBone(i);
-
-                if (min_double.HasValue)
-                {
-                    if (bone.Left == min_double.Value &&
-                        bone.Right == min_double.Value)
-                    {
-                        return i;
-                    }
-                }
-                else
-                {
-                    if (bone.Left + bone.Right == min_sum)
-                    {
-                        return i;
-                    }
-                }
-            }
-
-            return -1;
-        }
-
-        // Поиск подходящей кости и выполнение хода
-        private bool try_play_any_bone(Player player)
-        {
-            for (int i = 0; i < player.BoneCount; i++)
-            {
-                // Пробуем поставить справа
-                if (TryPlayBone(player, i, false))
-                {
-                    Console.WriteLine(
-                        $"Кость с индексом {i} поставлена справа"
-                    );
-
-                    return true;
-                }
-
-                // Пробуем поставить слева
-                if (TryPlayBone(player, i, true))
-                {
-                    Console.WriteLine(
-                        $"Кость с индексом {i} поставлена слева"
-                    );
-
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        // Добор до появления подходящей кости
-        private bool draw_until_playable(Player player, TKoloda koloda)
-        {
-            if (IsTableEmpty)
-            {
-                return false;
-            }
-
-            while (koloda.BoneCount > 0 &&
-                   !player.HasPlayableBone(
-                       _chain!.GetLeftEnd(),
-                       _chain.GetRightEnd()))
-            {
-                player.TakeBone(koloda);
-
-                Console.WriteLine(
-                    $"{player.Name} взял кость из колоды"
-                );
-            }
-
-            return player.HasPlayableBone(
-                _chain!.GetLeftEnd(),
-                _chain.GetRightEnd());
-        }
-
         // Определение результата при рыбе
         private void show_fish_result(Referee referee)
         {
@@ -229,8 +145,9 @@ namespace domino
         public bool TryPlayBone(
             Player player,
             int bone_index,
-            bool to_left)
-        {
+            bool to_left
+            )
+         {
             if (player == null)
             {
                 throw new ArgumentNullException(nameof(player));
@@ -248,35 +165,29 @@ namespace domino
 
             TBone bone = player.GetBone(bone_index);
 
-            // Первая кость создаёт цепочку
-            if (IsTableEmpty)
-            {
-                _chain = new TChain(bone);
-
-                player.RemoveBone(bone_index);
-
-                BonePlayed?.Invoke(player, bone);
-
-                return true;
-            }
-
-            // Добавление в существующую цепочку
             bool result;
 
-            if (to_left)
+            // Если стол пустой - создаём цепочку
+            if (_chain == null)
             {
-                result = _chain!.AddLeft(bone);
+                _chain = new TChain(bone);
+                result = true;
+            }
+            else if (to_left)
+            {
+                // Добавляем кость слева
+                result = _chain.AddLeft(bone);
             }
             else
             {
-                result = _chain!.AddRight(bone);
+                // Добавляем кость справа
+                result = _chain.AddRight(bone);
             }
 
-            // Удаляем кость только после успешного хода
+            // Действия после успешного хода
             if (result)
             {
                 player.RemoveBone(bone_index);
-
                 BonePlayed?.Invoke(player, bone);
             }
 

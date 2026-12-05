@@ -25,6 +25,16 @@ namespace domino
             get { return _chain == null; }
         }
 
+        public int? GetLeftEnd()
+        {
+            return _chain?.GetLeftEnd();
+        }
+
+        public int? GetRightEnd()
+        {
+            return _chain?.GetRightEnd();
+        }
+
         // Игровой цикл
         internal void run_game(List<Player> players, TKoloda koloda, Referee referee)
         {

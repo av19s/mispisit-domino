@@ -104,7 +104,7 @@ namespace domino
                     if (consecutive_passes >= _players.Count &&
                         koloda.BoneCount == 0)
                     {
-                        Console.WriteLine("\nРыба! Ходов больше нет.");
+                        Console.WriteLine("\nХодов больше нет");
 
                         show_fish_result(referee);
                         break;

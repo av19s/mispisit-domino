@@ -12,6 +12,34 @@ namespace domino
         private readonly List<Player> _players = new List<Player>();
         private TChain? _chain; // Игровая цепочка
 
+        private bool _started;
+
+        // Добавление игрока в игру
+        public void add_player(Player player)
+        {
+            if (player == null)
+            {
+                throw new ArgumentNullException(nameof(player));
+            }
+
+            if (_started)
+            {
+                throw new InvalidOperationException("Партия уже началась");
+            }
+
+            if (_players.Count >= 4)
+            {
+                throw new InvalidOperationException("В партии может быть не больше четырёх игроков");
+            }
+
+            if (_players.Contains(player))
+            {
+                throw new ArgumentException("Этот игрок уже добавлен", nameof(player));
+            }
+
+            _players.Add(player);
+        }
+
         // Событие успешного хода
         public event Action<Player, TBone>? BonePlayed;
 
@@ -35,37 +63,34 @@ namespace domino
             return _chain?.GetRightEnd();
         }
 
-        // Игровой цикл
-        internal void run_game(List<Player> players, TKoloda koloda, Referee referee, bool single_round = false)
+        internal void run_game(Referee referee, bool single_round = false)
         {
-            if (players == null || players.Count < 2 || players.Count > 4)
+            if (referee == null)
             {
-                throw new ArgumentException("Количество игроков должно быть от 2 до 4");
+                throw new ArgumentNullException(nameof(referee));
             }
 
-            if (koloda == null || referee == null)
-            {
-                throw new ArgumentNullException();
-            }
-
-            if (_players.Count > 0)
+            if (_started)
             {
                 throw new InvalidOperationException("Игра уже запущена");
             }
 
-            _players.AddRange(players);
+            if (_players.Count < 2)
+            {
+                throw new InvalidOperationException("Для начала партии нужны хотя бы два игрока");
+            }
 
-            // Создаём кольцевую цепочку игроков
-            referee.create_chain(players);
+            _started = true;
+            TKoloda koloda = new TKoloda();
 
-            // Раздаём каждому игроку по 7 костей
-            foreach (Player player in players)
+            referee.create_chain(_players);
+
+            foreach (Player player in _players)
             {
                 player.TakeBones(koloda, 7);
                 player.ShowBones();
             }
 
-            // Определяем первого игрока
             referee.choose_first_player();
 
             int consecutive_passes = 0;

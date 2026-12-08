@@ -19,40 +19,18 @@ namespace domino
 
         public Game start_game(List<Player> players, bool single_round = false)
         {
-            // Проверяем количество игроков
-            if (players == null || players.Count < 2 || players.Count > 4)
-            {
-                throw new ArgumentException(
-                    "Количество игроков должно быть от 2 до 4"
-                );
-            }
-
-            // Проверяем уникальность игроков
-            HashSet<Player> unique_players = new HashSet<Player>();
+            Game game = create_game();
 
             foreach (Player player in players)
             {
-                if (player == null || !unique_players.Add(player))
-                {
-                    throw new ArgumentException(
-                        "Игроки должны существовать и не повторяться"
-                    );
-                }
+                game.add_player(player);
             }
 
-            // Создаём игру, колоду и рефери
-            Game game = create_game();
-
-            TKoloda koloda = new TKoloda();
             Referee referee = new Referee();
-
-            // Подключаем наблюдателя
             GameObserver observer = new GameObserver();
-
             game.BonePlayed += observer.OnBonePlayed;
 
-            // Запускаем полный игровой цикл
-            game.run_game(players, koloda, referee, single_round);
+            game.run_game(referee, single_round);
 
             return game;
         }

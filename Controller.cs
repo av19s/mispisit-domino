@@ -17,7 +17,7 @@ namespace domino
             return _game_pull.create_game();
         }
 
-        public Game start_game(List<Player> players)
+        public Game start_game(List<Player> players, bool single_round = false)
         {
             // Проверяем количество игроков
             if (players == null || players.Count < 2 || players.Count > 4)
@@ -52,7 +52,7 @@ namespace domino
             game.BonePlayed += observer.OnBonePlayed;
 
             // Запускаем полный игровой цикл
-            game.run_game(players, koloda, referee);
+            game.run_game(players, koloda, referee, single_round);
 
             return game;
         }

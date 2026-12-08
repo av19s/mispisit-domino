@@ -93,6 +93,11 @@ namespace domino
 
             referee.choose_first_player();
 
+            Console.WriteLine("\nРасположение игроков:");
+            referee.show_seating();
+
+            Console.WriteLine($"\nПосле раздачи в колоде осталось: {koloda.BoneCount}");
+
             int consecutive_passes = 0;
             int turn_number = 1;
 
@@ -103,6 +108,11 @@ namespace domino
                 Player current_player = current_handler.Player;
 
                 Console.WriteLine($"\nХод {turn_number}: {current_player.Name}");
+
+                if (current_handler.Successor is PlayerHandler next_handler)
+                {
+                    Console.WriteLine($"Следующий по очереди: {next_handler.Player.Name}");
+                }
 
                 // Выполняем ход
                 current_handler.Handle(this, koloda);

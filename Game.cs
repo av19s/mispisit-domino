@@ -38,6 +38,9 @@ namespace domino
             }
 
             _players.Add(player);
+
+            string player_type = player is Bot ? "бот" : "человек";
+            Console.WriteLine($"Добавлен игрок {player.Name} ({player_type})");
         }
 
         // Событие успешного хода
@@ -88,11 +91,15 @@ namespace domino
             bool bots_only = !_players.Exists(player => player is not Bot);
 
             // Раздача костей игрокам
+            const int starting_bone_count = 7;
+
+            Console.WriteLine("\nРаздача костей:");
+
             foreach (Player player in _players)
             {
-                player.TakeBones(koloda, 7);
+                player.TakeBones(koloda, starting_bone_count);
+                Console.WriteLine($"{player.Name} получает {starting_bone_count} костей");
 
-                // Показываем кости игрокам, если это не боты
                 if (bots_only || player is not Bot)
                 {
                     player.ShowBones();

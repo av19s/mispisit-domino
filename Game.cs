@@ -36,7 +36,7 @@ namespace domino
         }
 
         // Игровой цикл
-        internal void run_game(List<Player> players, TKoloda koloda, Referee referee)
+        internal void run_game(List<Player> players, TKoloda koloda, Referee referee, bool single_round = false)
         {
             if (players == null || players.Count < 2 || players.Count > 4)
             {
@@ -71,7 +71,7 @@ namespace domino
             int consecutive_passes = 0;
             int turn_number = 1;
 
-            while (true)
+            while (!single_round || turn_number <= _players.Count)
             {
                 // Получаем текущего обработчика
                 PlayerHandler current_handler = referee.CurrentHandler;
@@ -115,6 +115,21 @@ namespace domino
                 referee.next_turn();
 
                 turn_number++;
+            }
+
+            if (single_round)
+            {
+                if (turn_number > _players.Count)
+                {
+                    Console.WriteLine("\nКруг завершён. Партия может продолжаться");
+                }
+
+                Console.WriteLine("\nОчки на оставшихся костях:");
+
+                foreach (Player player in _players)
+                {
+                    Console.WriteLine($"{player.Name}: {player.GetRemainingPoints()}");
+                }
             }
 
             Console.WriteLine("\nИтоговые кости игроков:");

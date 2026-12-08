@@ -160,19 +160,16 @@ namespace domino
                 turn_number++;
             }
 
-            if (single_round)
+            if (single_round && turn_number > _players.Count)
             {
-                if (turn_number > _players.Count)
-                {
-                    Console.WriteLine("\nКруг завершён. Партия может продолжаться");
-                }
+                Console.WriteLine("\nПроверочный круг завершён");
+            }
 
-                Console.WriteLine("\nОчки на оставшихся костях:");
+            Console.WriteLine("\nОчки на оставшихся костях:");
 
-                foreach (Player player in _players)
-                {
-                    Console.WriteLine($"{player.Name}: {player.GetRemainingPoints()}");
-                }
+            foreach (Player player in _players)
+            {
+                Console.WriteLine($"{player.Name}: {player.GetRemainingPoints()}");
             }
 
             Console.WriteLine("\nИтоговые кости игроков:");
@@ -188,13 +185,6 @@ namespace domino
         // Определение результата при рыбе
         private void show_fish_result(Referee referee)
         {
-            foreach (Player player in _players)
-            {
-                Console.WriteLine(
-                    $"{player.Name}: {player.GetRemainingPoints()} очков"
-                );
-            }
-
             int winner_index = referee.WhoWinsByPoints(_players);
 
             if (winner_index == -1)
@@ -203,9 +193,7 @@ namespace domino
             }
             else
             {
-                Console.WriteLine(
-                    $"Победитель: {_players[winner_index].Name}"
-                );
+                Console.WriteLine($"Победитель: {_players[winner_index].Name}");
             }
         }
 

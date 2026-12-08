@@ -33,11 +33,10 @@ Controller controller = new Controller(game_pull);
 Bot bot_1 = new Bot(controller, "Бот 1");
 Bot bot_2 = new Bot(controller, "Бот 2");
 
-controller.start_game(new List<Player>
-{
-    bot_1,
-    bot_2
-});
+controller.start_game(
+    new List<Player> { bot_1, bot_2 },
+    single_round: true
+);
 
 Console.WriteLine("\nНажмите любую клавишу для завершения...");
 Console.ReadKey();

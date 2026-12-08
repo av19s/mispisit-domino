@@ -85,10 +85,18 @@ namespace domino
 
             referee.create_chain(_players);
 
+            bool bots_only = !_players.Exists(player => player is not Bot);
+
+            // Раздача костей игрокам
             foreach (Player player in _players)
             {
                 player.TakeBones(koloda, 7);
-                player.ShowBones();
+
+                // Показываем кости игрокам, если это не боты
+                if (bots_only || player is not Bot)
+                {
+                    player.ShowBones();
+                }
             }
 
             referee.choose_first_player();

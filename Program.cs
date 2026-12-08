@@ -1,42 +1,27 @@
-﻿//using System.Collections.Generic;
-//using domino;
-
-//// Создание хранилища игр и контроллера
-//GamePull game_pull = new GamePull();
-
-//Controller controller = new Controller(game_pull);
-
-//// Создание игроков
-//Player player_1 = new Player(controller, "Матвей");
-//Player player_2 = new Player(controller, "Артём");
-//Player player_3 = new Player(controller, "Юра");
-//Player player_4 = new Player(controller, "Андрей");
-
-//// Запуск игры
-//controller.start_game(new List<Player>
-//{
-//    player_1,
-//    player_2,
-//    player_3,
-//    player_4
-//});
-
-//Console.WriteLine("\nНажмите любую клавишу для завершения...");
-//Console.ReadKey();
-
+﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using domino;
 
 GamePull game_pull = new GamePull();
 Controller controller = new Controller(game_pull);
 
-Bot bot_1 = new Bot(controller, "Бот 1");
-Bot bot_2 = new Bot(controller, "Бот 2");
+bool test_bots = false;
 
-controller.start_game(
-    new List<Player> { bot_1, bot_2 },
-    single_round: true
-);
+Player first_player = test_bots
+    ? new Bot(controller, "Бот 1")
+    : new Player(controller, "Артём");
 
-Console.WriteLine("\nНажмите любую клавишу для завершения...");
-Console.ReadKey();
+Bot second_player = new Bot(controller, "Бот 2");
+
+try
+{
+    controller.start_game(
+        new List<Player> { first_player, second_player },
+        single_round: test_bots
+    );
+}
+catch (EndOfStreamException)
+{
+    Console.WriteLine("\nВвод завершён. Выход из игры");
+}

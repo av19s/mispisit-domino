@@ -35,17 +35,17 @@ namespace domino
             return game;
         }
 
-        public Game start_match(bool bots_only)
+        public Game start_match(bool bots_only, bool single_round = true)
         {
             Player first_player = bots_only
-                ? new Bot(this, "Бот 1")
+                ? new Bot(this, "Простой бот", difficulty: 0)
                 : new Player(this, "Артём");
 
-            Bot second_player = new Bot(this, "Бот 2");
+            Bot second_player = new Bot(this, "Бот со стратегией", difficulty: 1);
 
             return start_game(
                 new List<Player> { first_player, second_player },
-                single_round: bots_only
+                single_round: bots_only && single_round
             );
         }
     }

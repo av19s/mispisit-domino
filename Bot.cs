@@ -30,6 +30,15 @@ namespace domino
 
             MoveCase selected_move = Difficulty == 1 ? ChooseStrategicMove(moves, left_end.Value, right_end.Value): moves[0];
 
+            string strategy = Difficulty == 1 ? "оценка будущих ходов" : "первый допустимый вариант";
+
+            string side = selected_move.ToLeft ? "слева" : "справа";
+
+            Console.WriteLine(
+                $"{Name} выбирает [{selected_move.Bone.Left}:{selected_move.Bone.Right}] " +
+                $"{side}. Стратегия – {strategy}"
+            );
+
             for (int i = 0; i < BoneCount; i++)
             {
                 if (object.ReferenceEquals(GetBone(i), selected_move.Bone))

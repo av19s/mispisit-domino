@@ -68,6 +68,12 @@ namespace domino
             return _chain?.GetRightEnd();
         }
 
+        // Получение сыгранных костей для второго уровня стратегии
+        internal TBone[] GetPlayedBones()
+        {
+            return _chain?.GetPlayedBones() ?? Array.Empty<TBone>();
+        }
+
         internal void run_game(Referee referee, bool single_round = false)
         {
             if (referee == null)

@@ -11,6 +11,7 @@ namespace domino
             Difficulty = difficulty;
         }
 
+        // Попытка сделать ход в игре. Возвращает true, если ход был успешным, иначе false
         public bool TryMakeMove(Game game)
         {
             int? left_end = game.GetLeftEnd();
@@ -50,6 +51,7 @@ namespace domino
             return false;
         }
 
+        // Получение всех возможных ходов для текущего состояния игры
         private List<MoveCase> GetMoveCases(int left_end, int right_end)
         {
             List<MoveCase> moves = new List<MoveCase>();
@@ -72,6 +74,7 @@ namespace domino
             return moves;
         }
 
+        // Выбор стратегического хода
         private MoveCase ChooseStrategicMove(
             List<MoveCase> moves,
             int left_end,

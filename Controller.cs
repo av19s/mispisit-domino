@@ -17,6 +17,7 @@ namespace domino
             return _game_pull.create_game();
         }
 
+        // Старт игры с заданными игроками
         public Game start_game(List<Player> players, bool single_round = false)
         {
             Game game = create_game();
@@ -35,6 +36,7 @@ namespace domino
             return game;
         }
 
+        // Старт игры с ботами
         public Game start_match(bool bots_only, bool single_round = true)
         {
             Player first_player = bots_only

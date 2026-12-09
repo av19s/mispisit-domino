@@ -14,6 +14,8 @@ namespace domino
 
         private bool _started;
 
+        public Player? Winner { get; private set; } // Сохраняем победителя
+
         // Добавление игрока в игру
         public void add_player(Player player)
         {
@@ -142,6 +144,7 @@ namespace domino
                     // Проверяем победу
                     if (current_player.BoneCount == 0)
                     {
+                        Winner = current_player;
                         Console.WriteLine($"\nПобедитель: {current_player.Name}");
                         break;
                     }
@@ -200,6 +203,7 @@ namespace domino
             }
             else
             {
+                Winner = _players[winner_index];
                 Console.WriteLine($"Победитель: {_players[winner_index].Name}");
             }
         }

@@ -53,7 +53,7 @@ namespace domino
         }
 
         // Сравнение двух ботов в серии матчей
-        public void compare_bots(int match_count)
+        public void compare_bots(int match_count, int first_difficulty = 0, int second_difficulty = 1)
         {
             if (match_count <= 0)
             {
@@ -72,8 +72,8 @@ namespace domino
 
                 for (int i = 0; i < match_count; i++)
                 {
-                    Bot simple_bot = new Bot(this, "Простой бот", difficulty: 0);
-                    Bot strategic_bot = new Bot(this, "Бот со стратегией", difficulty: 1);
+                    Bot simple_bot = new Bot(this, $"Бот уровня {first_difficulty}", difficulty: first_difficulty);
+                    Bot strategic_bot = new Bot(this, $"Бот уровня {second_difficulty}", difficulty: second_difficulty);
 
                     List<Player> players = i % 2 == 0
                         ? new List<Player> { simple_bot, strategic_bot }
@@ -101,8 +101,8 @@ namespace domino
             }
 
             Console.WriteLine($"Партий: {match_count}");
-            Console.WriteLine($"Победы простого бота: {simple_wins}");
-            Console.WriteLine($"Победы стратегического бота: {strategic_wins}");
+            Console.WriteLine($"Победы уровня {first_difficulty}: {simple_wins}");
+            Console.WriteLine($"Победы уровня {second_difficulty}: {strategic_wins}");
             Console.WriteLine($"Ничьи: {draws}");
         }
     }

@@ -8,7 +8,7 @@ Controller controller = new Controller(game_pull);
 try
 {
     //controller.start_match(bots_only: true, single_round: false);
-    controller.compare_bots(100);
+    controller.compare_bots(200, first_difficulty: 1, second_difficulty: 2);
 }
 catch (EndOfStreamException)
 {

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace domino
@@ -6,12 +7,12 @@ namespace domino
     {
         public int Difficulty { get; }
 
-        public Bot(Controller controller, string name, int difficulty = 0): base(controller, name)
+        public Bot(Controller controller, string name, int difficulty = 0)
+            : base(controller, name)
         {
             Difficulty = difficulty;
         }
 
-        // Попытка сделать ход в игре. Возвращает true, если ход был успешным, иначе false
         public bool TryMakeMove(Game game)
         {
             int? left_end = game.GetLeftEnd();
@@ -29,20 +30,23 @@ namespace domino
                 return false;
             }
 
-            MoveCase selected_move = Difficulty == 1 ? ChooseStrategicMove(moves, left_end.Value, right_end.Value): moves[0];
-
-            string strategy = Difficulty == 1 ? "оценка будущих ходов" : "первый допустимый вариант";
+            MoveCase selected_move = Difficulty switch
+            {
+                1 => ChooseStrategicMove(moves, left_end.Value, right_end.Value),
+                2 => ChooseBlockingMove(game, moves, left_end.Value, right_end.Value),
+                _ => moves[0]
+            };
 
             string side = selected_move.ToLeft ? "слева" : "справа";
 
             Console.WriteLine(
                 $"{Name} выбирает [{selected_move.Bone.Left}:{selected_move.Bone.Right}] " +
-                $"{side}. Стратегия – {strategy}"
+                $"{side} (уровень {Difficulty})"
             );
 
             for (int i = 0; i < BoneCount; i++)
             {
-                if (object.ReferenceEquals(GetBone(i), selected_move.Bone))
+                if (ReferenceEquals(GetBone(i), selected_move.Bone))
                 {
                     return game.TryPlayBone(this, i, selected_move.ToLeft);
                 }
@@ -51,10 +55,9 @@ namespace domino
             return false;
         }
 
-        // Получение всех возможных ходов для текущего состояния игры
         private List<MoveCase> GetMoveCases(int left_end, int right_end)
         {
-            List<MoveCase> moves = new List<MoveCase>();
+            var moves = new List<MoveCase>();
 
             for (int i = 0; i < BoneCount; i++)
             {
@@ -74,11 +77,8 @@ namespace domino
             return moves;
         }
 
-        // Выбор стратегического хода
         private MoveCase ChooseStrategicMove(
-            List<MoveCase> moves,
-            int left_end,
-            int right_end)
+            List<MoveCase> moves, int left_end, int right_end)
         {
             MoveCase best_move = moves[0];
             int best_playable_count = -1;
@@ -87,27 +87,20 @@ namespace domino
             foreach (MoveCase move in moves)
             {
                 TBone played_bone = move.Bone;
-                int connected_end = move.ToLeft ? left_end : right_end;
-                int exposed_end = played_bone.Left == connected_end
-                    ? played_bone.Right
-                    : played_bone.Left;
-
-                int next_left = move.ToLeft ? exposed_end : left_end;
-                int next_right = move.ToLeft ? right_end : exposed_end;
-
+                var ends = GetEndsAfterMove(move, left_end, right_end);
                 int playable_count = 0;
 
                 for (int i = 0; i < BoneCount; i++)
                 {
                     TBone bone = GetBone(i);
 
-                    if (object.ReferenceEquals(bone, played_bone))
+                    if (ReferenceEquals(bone, played_bone))
                     {
                         continue;
                     }
 
-                    if (bone.Left == next_left || bone.Right == next_left ||
-                        bone.Left == next_right || bone.Right == next_right)
+                    if (bone.Left == ends.Left || bone.Right == ends.Left ||
+                        bone.Left == ends.Right || bone.Right == ends.Right)
                     {
                         playable_count++;
                     }
@@ -125,6 +118,109 @@ namespace domino
             }
 
             return best_move;
+        }
+
+        private MoveCase ChooseBlockingMove(
+            Game game, List<MoveCase> moves, int left_end, int right_end)
+        {
+            int? opponent_count = game.GetOpponentBoneCount(this);
+
+            if (!opponent_count.HasValue || opponent_count.Value == 0)
+            {
+                return ChooseStrategicMove(moves, left_end, right_end);
+            }
+
+            var unknown_bones = GetUnknownBones(game);
+            int hand_size = opponent_count.Value;
+
+            if (hand_size > unknown_bones.Count)
+            {
+                return ChooseStrategicMove(moves, left_end, right_end);
+            }
+
+            int certain_response = unknown_bones.Count - hand_size + 1;
+            int best_score = int.MaxValue;
+            var best_moves = new List<MoveCase>();
+
+            foreach (MoveCase move in moves)
+            {
+                var ends = GetEndsAfterMove(move, left_end, right_end);
+                int matches = 0;
+
+                foreach (var bone in unknown_bones)
+                {
+                    if (bone.Left == ends.Left || bone.Right == ends.Left ||
+                        bone.Left == ends.Right || bone.Right == ends.Right)
+                    {
+                        matches++;
+                    }
+                }
+
+                // Если ответ гарантирован, то такие ходы имеют одинаковую оценку
+                int score = Math.Min(matches, certain_response);
+
+                if (score < best_score)
+                {
+                    best_score = score;
+                    best_moves.Clear();
+                }
+
+                if (score == best_score)
+                {
+                    best_moves.Add(move);
+                }
+            }
+
+            return ChooseStrategicMove(best_moves, left_end, right_end);
+        }
+
+        private List<(int Left, int Right)> GetUnknownBones(Game game)
+        {
+            var known_bones = new HashSet<(int Left, int Right)>();
+
+            for (int i = 0; i < BoneCount; i++)
+            {
+                TBone bone = GetBone(i);
+                known_bones.Add((
+                    Math.Min(bone.Left, bone.Right),
+                    Math.Max(bone.Left, bone.Right)
+                ));
+            }
+
+            foreach (TBone bone in game.GetPlayedBones())
+            {
+                known_bones.Add((
+                    Math.Min(bone.Left, bone.Right),
+                    Math.Max(bone.Left, bone.Right)
+                ));
+            }
+
+            var unknown_bones = new List<(int Left, int Right)>();
+
+            for (int left = 0; left <= 6; left++)
+            {
+                for (int right = left; right <= 6; right++)
+                {
+                    if (!known_bones.Contains((left, right)))
+                    {
+                        unknown_bones.Add((left, right));
+                    }
+                }
+            }
+
+            return unknown_bones;
+        }
+
+        private static (int Left, int Right) GetEndsAfterMove(
+            MoveCase move, int left_end, int right_end)
+        {
+            TBone bone = move.Bone;
+            int connected_end = move.ToLeft ? left_end : right_end;
+            int exposed_end = bone.Left == connected_end ? bone.Right : bone.Left;
+
+            return move.ToLeft
+                ? (exposed_end, right_end)
+                : (left_end, exposed_end);
         }
     }
 }

@@ -74,6 +74,27 @@ namespace domino
             return _chain?.GetPlayedBones() ?? Array.Empty<TBone>();
         }
 
+        // Получение количества костей у противника
+        internal int? GetOpponentBoneCount(Player player)
+        {
+            if (_players.Count != 2)
+            {
+                return null;
+            }
+
+            if (ReferenceEquals(_players[0], player))
+            {
+                return _players[1].BoneCount;
+            }
+
+            if (ReferenceEquals(_players[1], player))
+            {
+                return _players[0].BoneCount;
+            }
+
+            return null;
+        }
+
         internal void run_game(Referee referee, bool single_round = false)
         {
             if (referee == null)

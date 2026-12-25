@@ -153,11 +153,6 @@ namespace domino
 
                 Console.WriteLine($"\nХод {turn_number}: {current_player.Name}");
 
-                if (current_handler.Successor is PlayerHandler next_handler)
-                {
-                    Console.WriteLine($"Следующий по очереди: {next_handler.Player.Name}");
-                }
-
                 // Выполняем ход
                 current_handler.Handle(this, koloda);
 
@@ -193,8 +188,12 @@ namespace domino
 
                 // Передаём ход следующему игроку
                 referee.next_turn();
-
                 turn_number++;
+
+                if (!single_round || turn_number <= _players.Count)
+                {
+                    Console.WriteLine($"Ход переходит к игроку {referee.CurrentHandler.Player.Name}");
+                }
             }
 
             if (single_round && turn_number > _players.Count)

@@ -1,30 +1,121 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using domino;
-using System.Collections.Generic;
 
 GamePull game_pull = new GamePull();
 Controller controller = new Controller(game_pull);
 
+List<Player> players = new List<Player>();
+int bot_number = 1;
+
 try
 {
-    var players = new List<Player>
+    while (true)
     {
-        new Bot(controller, "Бот 1", difficulty: 0),
-        new Bot(controller, "Бот 2", difficulty: 1),
-        new Bot(controller, "Бот 3", difficulty: 1)
-    };
+        Console.WriteLine("\n=== ПОДГОТОВКА К ПАРТИИ ===");
+        Console.WriteLine($"Участников: {players.Count}/4");
 
-    controller.start_game(players, single_round: false);
+        foreach (Player player in players)
+        {
+            string player_type = player is Bot bot ? $"бот, уровень {bot.Difficulty}" : "человек";
+            Console.WriteLine($"  {player.Name} ({player_type})");
+        }
+
+        Console.WriteLine("\n1. Добавить человека");
+        Console.WriteLine("2. Добавить бота");
+        Console.WriteLine("3. Начать партию");
+        Console.WriteLine("0. Выйти");
+        Console.Write("Выбери действие: ");
+
+        string choice = read_input();
+
+        switch (choice)
+        {
+            case "1":
+                if (players.Count >= 4)
+                {
+                    Console.WriteLine("Все четыре места заняты");
+                    break;
+                }
+
+                Console.Write("Имя игрока: ");
+                string name = read_input();
+
+                if (name.Length == 0)
+                {
+                    Console.WriteLine("Имя не может быть пустым");
+                    break;
+                }
+
+                players.Add(new Player(controller, name));
+                break;
+
+            case "2":
+                {
+                    if (players.Count >= 4)
+                    {
+                        Console.WriteLine("Все четыре места заняты");
+                        break;
+                    }
+
+                    Console.WriteLine("\nУровень бота");
+                    Console.WriteLine("0. Простой — выбирает первый допустимый ход");
+                    Console.WriteLine("1. Стратегический — оценивает свои будущие ходы");
+                    Console.WriteLine("2. Блокирующий — оценивает возможные ответы соперника");
+
+                    int difficulty;
+
+                    while (true)
+                    {
+                        Console.Write("Выбери уровень от 0 до 2: ");
+
+                        if (int.TryParse(read_input(), out difficulty) &&
+                            difficulty >= 0 && difficulty <= 2)
+                        {
+                            break;
+                        }
+
+                        Console.WriteLine("Введи 0, 1 или 2");
+                    }
+
+                    players.Add(new Bot(controller, $"Бот {bot_number}", difficulty: difficulty));
+                    bot_number++;
+                    break;
+                }
+
+            case "3":
+                if (players.Count < 2)
+                {
+                    Console.WriteLine("Для начала партии добавь хотя бы двух участников");
+                    break;
+                }
+
+                controller.start_game(players, single_round: false);
+
+                if (!Console.IsInputRedirected)
+                {
+                    Console.WriteLine("\nНажми любую клавишу для выхода...");
+                    Console.ReadKey(true);
+                }
+
+                return;
+
+            case "0":
+                return;
+
+            default:
+                Console.WriteLine("Введи номер действия от 0 до 3");
+                break;
+        }
+    }
 }
-
 catch (EndOfStreamException)
 {
-    Console.WriteLine("\nВвод завершён. Выход из игры.");
+    Console.WriteLine("\nВвод завершён. Выход из игры");
 }
 
-if (!Console.IsInputRedirected)
+static string read_input()
 {
-    Console.WriteLine("\nНажмите любую клавишу для выхода...");
-    Console.ReadKey();
+    return Console.ReadLine()?.Trim() ?? throw new EndOfStreamException();
 }

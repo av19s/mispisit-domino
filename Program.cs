@@ -1,15 +1,23 @@
 ﻿using System;
 using System.IO;
 using domino;
+using System.Collections.Generic;
 
 GamePull game_pull = new GamePull();
 Controller controller = new Controller(game_pull);
 
 try
 {
-    //controller.start_match(bots_only: true, single_round: false);
-    controller.compare_bots(200, first_difficulty: 1, second_difficulty: 2);
+    var players = new List<Player>
+    {
+        new Bot(controller, "Бот 1", difficulty: 0),
+        new Bot(controller, "Бот 2", difficulty: 1),
+        new Bot(controller, "Бот 3", difficulty: 1)
+    };
+
+    controller.start_game(players, single_round: false);
 }
+
 catch (EndOfStreamException)
 {
     Console.WriteLine("\nВвод завершён. Выход из игры.");

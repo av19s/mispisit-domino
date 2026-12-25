@@ -5,18 +5,21 @@ namespace domino
 {
     public class Game
     {
-        // Идентификатор игры
-        public int Game_id { get; private set; }
-
-        // Игроки и игровая цепочка
         private readonly List<Player> _players = new List<Player>();
-        private TChain? _chain; // Игровая цепочка
-
+        private TChain? _chain;
         private bool _started;
 
-        public Player? Winner { get; private set; } // Сохраняем победителя
+        public int Game_id { get; private set; }
+        public Player? Winner { get; private set; }
 
-        // Добавление игрока в игру
+        // Событие успешного хода
+        public event Action<Player, TBone>? BonePlayed;
+
+        public Game(int game_id)
+        {
+            Game_id = game_id;
+        }
+
         public void add_player(Player player)
         {
             if (player == null)
@@ -31,7 +34,9 @@ namespace domino
 
             if (_players.Count >= 4)
             {
-                throw new InvalidOperationException("В партии может быть не больше четырёх игроков");
+                throw new InvalidOperationException(
+                    "В партии может быть не больше четырёх игроков"
+                );
             }
 
             if (_players.Contains(player))
@@ -43,14 +48,6 @@ namespace domino
 
             string player_type = player is Bot ? "бот" : "человек";
             Console.WriteLine($"Добавлен игрок {player.Name} ({player_type})");
-        }
-
-        // Событие успешного хода
-        public event Action<Player, TBone>? BonePlayed;
-
-        public Game(int game_id)
-        {
-            Game_id = game_id;
         }
 
         public bool IsTableEmpty
@@ -68,13 +65,13 @@ namespace domino
             return _chain?.GetRightEnd();
         }
 
-        // Получение сыгранных костей для второго уровня стратегии
+        // Сыгранные кости для второго уровня стратегии
         internal TBone[] GetPlayedBones()
         {
             return _chain?.GetPlayedBones() ?? Array.Empty<TBone>();
         }
 
-        // Получение количества костей у противника
+        // Количество костей у противника в партии на двоих
         internal int? GetOpponentBoneCount(Player player)
         {
             if (_players.Count != 2)
@@ -109,7 +106,9 @@ namespace domino
 
             if (_players.Count < 2)
             {
-                throw new InvalidOperationException("Для начала партии нужны хотя бы два игрока");
+                throw new InvalidOperationException(
+                    "Для начала партии нужны хотя бы два игрока"
+                );
             }
 
             _started = true;
@@ -118,11 +117,9 @@ namespace domino
             referee.create_chain(_players);
 
             bool bots_only = !_players.Exists(player => player is not Bot);
-
-            // Раздача костей игрокам
             const int starting_bone_count = 7;
 
-            Console.WriteLine("\nРаздача костей:");
+            Console.WriteLine("\n=== РАЗДАЧА КОСТЕЙ ===");
 
             foreach (Player player in _players)
             {
@@ -144,30 +141,26 @@ namespace domino
 
             int consecutive_passes = 0;
             int turn_number = 1;
+            string finish_reason = "Проверочный круг завершён";
 
             while (!single_round || turn_number <= _players.Count)
             {
-                // Получаем текущего обработчика
                 PlayerHandler current_handler = referee.CurrentHandler;
                 Player current_player = current_handler.Player;
 
-                Console.WriteLine($"\nХод {turn_number}: {current_player.Name}");
+                Console.WriteLine($"\n--- ХОД {turn_number} / {current_player.Name} ---");
 
-                // Выполняем ход
                 current_handler.Handle(this, koloda);
 
                 if (current_handler.LastTurnSucceeded)
                 {
-                    // Успешный ход сбрасывает счётчик пропусков
                     consecutive_passes = 0;
-
                     ShowTable();
 
-                    // Проверяем победу
                     if (current_player.BoneCount == 0)
                     {
-                        Console.WriteLine($"\n{current_player.Name} выложил все кости и победил");
-                        Console.WriteLine($"\nПобедитель: {current_player.Name}");
+                        Winner = current_player;
+                        finish_reason = $"{current_player.Name} выложил все кости";
                         break;
                     }
                 }
@@ -175,30 +168,43 @@ namespace domino
                 {
                     consecutive_passes++;
 
-                    // Проверяем возникновение рыбы
-                    if (consecutive_passes >= _players.Count &&
-                        koloda.BoneCount == 0)
+                    if (consecutive_passes >= _players.Count && koloda.BoneCount == 0)
                     {
-                        Console.WriteLine("\nКолода пуста, все игроки подряд пропустили ход");
+                        finish_reason = "Колода пуста, все игроки подряд пропустили ход";
 
-                        show_fish_result(referee);
+                        int winner_index = referee.WhoWinsByPoints(_players);
+                        Winner = winner_index == -1 ? null : _players[winner_index];
+
                         break;
                     }
                 }
 
-                // Передаём ход следующему игроку
                 referee.next_turn();
                 turn_number++;
 
                 if (!single_round || turn_number <= _players.Count)
                 {
-                    Console.WriteLine($"Ход переходит к игроку {referee.CurrentHandler.Player.Name}");
+                    Console.WriteLine(
+                        $"Ход переходит к игроку {referee.CurrentHandler.Player.Name}"
+                    );
                 }
             }
 
-            if (single_round && turn_number > _players.Count)
+            bool only_one_round_played = single_round && turn_number > _players.Count;
+
+            Console.WriteLine(only_one_round_played
+                ? "\n=== ИТОГ ПРОВЕРКИ ==="
+                : "\n=== ИТОГ ПАРТИИ ===");
+
+            Console.WriteLine(finish_reason);
+
+            if (Winner is Player winner)
             {
-                Console.WriteLine("\nПроверочный круг завершён");
+                Console.WriteLine($"Победитель: {winner.Name}");
+            }
+            else if (!only_one_round_played)
+            {
+                Console.WriteLine("Ничья");
             }
 
             Console.WriteLine("\nОставшиеся кости и очки:");
@@ -221,29 +227,8 @@ namespace domino
             koloda.ShowRemainingBones();
         }
 
-        // Определение результата при рыбе
-        private void show_fish_result(Referee referee)
+        public bool TryPlayBone(Player player, int bone_index, bool to_left)
         {
-            int winner_index = referee.WhoWinsByPoints(_players);
-
-            if (winner_index == -1)
-            {
-                Console.WriteLine("Ничья!");
-            }
-            else
-            {
-                Winner = _players[winner_index];
-                Console.WriteLine($"Победитель: {_players[winner_index].Name}");
-            }
-        }
-
-        // Постановка кости на стол
-        public bool TryPlayBone(
-            Player player,
-            int bone_index,
-            bool to_left
-            )
-         {
             if (player == null)
             {
                 throw new ArgumentNullException(nameof(player));
@@ -260,10 +245,8 @@ namespace domino
             }
 
             TBone bone = player.GetBone(bone_index);
-
             bool result;
 
-            // Если стол пустой - создаём цепочку
             if (_chain == null)
             {
                 _chain = new TChain(bone);
@@ -271,16 +254,13 @@ namespace domino
             }
             else if (to_left)
             {
-                // Добавляем кость слева
                 result = _chain.AddLeft(bone);
             }
             else
             {
-                // Добавляем кость справа
                 result = _chain.AddRight(bone);
             }
 
-            // Действия после успешного хода
             if (result)
             {
                 player.RemoveBone(bone_index);
@@ -290,29 +270,25 @@ namespace domino
             return result;
         }
 
-        // Отображение игрового стола
         public void ShowTable()
         {
             Console.WriteLine("Игровой стол:");
 
-            if (IsTableEmpty)
+            if (_chain == null)
             {
                 Console.WriteLine("Стол пуст");
                 return;
             }
 
-            foreach (TBone bone in _chain!.GetPlayedBones())
+            foreach (TBone bone in _chain.GetPlayedBones())
             {
                 Console.Write($"[{bone.Left}:{bone.Right}]");
             }
 
             Console.WriteLine();
-
-            Console.WriteLine($"Левый конец: {_chain.GetLeftEnd()}");
-            Console.WriteLine($"Правый конец: {_chain.GetRightEnd()}");
-
             Console.WriteLine(
-                $"Сыграно костей: {_chain.GetPlayedBoneCount()}"
+                $"Края: слева {_chain.GetLeftEnd()}, справа {_chain.GetRightEnd()} " +
+                $"| На столе: {_chain.GetPlayedBoneCount()}"
             );
         }
     }

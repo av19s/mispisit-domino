@@ -166,7 +166,7 @@ namespace domino
                     // Проверяем победу
                     if (current_player.BoneCount == 0)
                     {
-                        Winner = current_player;
+                        Console.WriteLine($"\n{current_player.Name} выложил все кости и победил");
                         Console.WriteLine($"\nПобедитель: {current_player.Name}");
                         break;
                     }
@@ -179,7 +179,7 @@ namespace domino
                     if (consecutive_passes >= _players.Count &&
                         koloda.BoneCount == 0)
                     {
-                        Console.WriteLine("\nХодов больше нет");
+                        Console.WriteLine("\nКолода пуста, все игроки подряд пропустили ход");
 
                         show_fish_result(referee);
                         break;
@@ -201,11 +201,14 @@ namespace domino
                 Console.WriteLine("\nПроверочный круг завершён");
             }
 
-            Console.WriteLine("\nОчки на оставшихся костях:");
+            Console.WriteLine("\nОставшиеся кости и очки:");
 
             foreach (Player player in _players)
             {
-                Console.WriteLine($"{player.Name}: {player.GetRemainingPoints()}");
+                Console.WriteLine(
+                    $"{player.Name} – костей {player.BoneCount}, " +
+                    $"очков {player.GetRemainingPoints()}"
+                );
             }
 
             Console.WriteLine("\nИтоговые кости игроков:");

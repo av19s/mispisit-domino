@@ -15,6 +15,9 @@ namespace domino
         // Имя игрока
         public string Name { get; }
 
+        // Текущее состояние игрока
+        public PlayerStatus Status { get; internal set; } = PlayerStatus.InGame;
+
         // Конструктор класса Player
         public Player(Controller controller, string name)
         {

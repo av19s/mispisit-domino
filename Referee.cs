@@ -63,6 +63,8 @@ namespace domino
                 ?? throw new InvalidOperationException(
                     "Следующий игрок не определён"
                 );
+
+            _current_handler.Player.Status = PlayerStatus.Playing;
         }
 
         // Отображение расположения игроков
@@ -130,7 +132,6 @@ namespace domino
             return first_index;
         }
 
-        // Выбор первого игрока и установка текущего обработчика
         public void choose_first_player()
         {
             List<Player> players = new List<Player>();
@@ -149,7 +150,16 @@ namespace domino
                 );
             }
 
+            // Все игроки ожидают хода
+            foreach (Player player in players)
+            {
+                player.Status = PlayerStatus.Waiting;
+            }
+
+            // Первый игрок начинает ход
             _current_handler = _handlers[first_index];
+
+            _current_handler.Player.Status = PlayerStatus.Playing;
 
             Console.WriteLine(
                 $"Первым ходит {_current_handler.Player.Name}"
@@ -187,6 +197,38 @@ namespace domino
             return is_tie ? -1 : winner_index;
         }
 
+        // Определение текущего состояния игры
+        public GameStatus GetGameStatus(List<Player> players, TKoloda koloda)
+        {
+            // Проверяем выложил ли кто-нибудь все кости
+            foreach (Player player in players)
+            {
+                if (player.Status == PlayerStatus.Waiting &&
+                    player.BoneCount == 0)
+                {
+                    return GameStatus.Finished;
+                }
+            }
 
+            // Проверяем пропустили ли все игроки ход
+            bool all_skipped = true;
+
+            foreach (Player player in players)
+            {
+                if (player.Status != PlayerStatus.Skipped)
+                {
+                    all_skipped = false;
+                    break;
+                }
+            }
+
+            // Проверяем возникновение рыбы
+            if (all_skipped && koloda.BoneCount == 0)
+            {
+                return GameStatus.Finished;
+            }
+
+            return GameStatus.InProgress;
+        }
     }
 }

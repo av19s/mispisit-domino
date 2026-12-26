@@ -14,7 +14,7 @@ namespace domino
         public PlayerHandler? Previous { get; set; }
 
         // Удалось ли сделать ход
-        public bool LastTurnSucceeded { get; private set; }
+        //public bool LastTurnSucceeded { get; private set; }
 
         public PlayerHandler(Player player)
         {
@@ -106,21 +106,27 @@ namespace domino
                 throw new ArgumentNullException(nameof(koloda));
             }
 
-            // Пытаемся сделать ход
-            LastTurnSucceeded = TryMakeMove(game);
+            // Игрок начинает ход
+            Player.Status = PlayerStatus.Playing;
+
+            bool move_succeeded = TryMakeMove(game);
 
             // Если ход невозможен, берём одну кость
-            if (!LastTurnSucceeded && koloda.BoneCount > 0)
+            if (!move_succeeded && koloda.BoneCount > 0)
             {
                 Player.TakeBone(koloda);
 
                 Console.WriteLine($"{Player.Name} взял одну кость");
 
-                LastTurnSucceeded = TryMakeMove(game);
+                move_succeeded = TryMakeMove(game);
             }
 
-            // Если ход по-прежнему невозможен
-            if (!LastTurnSucceeded)
+            // Определяем состояние игрока после хода
+            if (move_succeeded)
+            {
+                Player.Status = PlayerStatus.Waiting;
+            }
+            else
             {
                 SkipTurn();
             }
@@ -167,6 +173,8 @@ namespace domino
         // Пропуск хода
         private void SkipTurn()
         {
+            Player.Status = PlayerStatus.Skipped;
+
             Console.WriteLine($"{Player.Name} пропускает ход");
         }
     }

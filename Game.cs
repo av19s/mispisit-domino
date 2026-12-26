@@ -7,7 +7,9 @@ namespace domino
     {
         private readonly List<Player> _players = new List<Player>();
         private TChain? _chain;
-        private bool _started;
+        //private bool _started;
+
+        public GameStatus Status { get; private set; } = GameStatus.Preparation;
 
         public int Game_id { get; private set; }
         public Player? Winner { get; private set; }
@@ -27,7 +29,7 @@ namespace domino
                 throw new ArgumentNullException(nameof(player));
             }
 
-            if (_started)
+            if (Status != GameStatus.Preparation)
             {
                 throw new InvalidOperationException("Партия уже началась");
             }
@@ -99,7 +101,7 @@ namespace domino
                 throw new ArgumentNullException(nameof(referee));
             }
 
-            if (_started)
+            if (Status != GameStatus.Preparation)
             {
                 throw new InvalidOperationException("Игра уже запущена");
             }
@@ -111,7 +113,7 @@ namespace domino
                 );
             }
 
-            _started = true;
+            // Подготовка к игре
             TKoloda koloda = new TKoloda();
 
             referee.create_chain(_players);
@@ -124,7 +126,10 @@ namespace domino
             foreach (Player player in _players)
             {
                 player.TakeBones(koloda, starting_bone_count);
-                Console.WriteLine($"{player.Name} получает {starting_bone_count} костей");
+
+                Console.WriteLine(
+                    $"{player.Name} получает {starting_bone_count} костей"
+                );
 
                 if (bots_only || player is not Bot)
                 {
@@ -137,60 +142,83 @@ namespace domino
             Console.WriteLine("\nРасположение игроков:");
             referee.show_seating();
 
-            Console.WriteLine($"\nПосле раздачи в колоде осталось: {koloda.BoneCount}");
+            Console.WriteLine(
+                $"\nПосле раздачи в колоде осталось: {koloda.BoneCount}"
+            );
 
-            int consecutive_passes = 0;
+            // Переход игры в активное состояние
+            Status = GameStatus.InProgress;
+
             int turn_number = 1;
             string finish_reason = "Проверочный круг завершён";
 
-            while (!single_round || turn_number <= _players.Count)
+            // Игровой цикл
+            while (Status == GameStatus.InProgress)
             {
                 PlayerHandler current_handler = referee.CurrentHandler;
                 Player current_player = current_handler.Player;
 
-                Console.WriteLine($"\n--- ХОД {turn_number} / {current_player.Name} ---");
+                Console.WriteLine(
+                    $"\n--- ХОД {turn_number} / {current_player.Name} ---"
+                );
 
+                // Выполнение хода
                 current_handler.Handle(this, koloda);
 
-                if (current_handler.LastTurnSucceeded)
+                // Если игрок успешно сходил
+                if (current_player.Status == PlayerStatus.Waiting)
                 {
-                    consecutive_passes = 0;
                     ShowTable();
+                }
 
-                    if (current_player.BoneCount == 0)
+                // Рефери определяет состояние игры
+                Status = referee.GetGameStatus(_players, koloda);
+
+                // Проверяем завершение игры
+                if (Status == GameStatus.Finished)
+                {
+                    if (current_player.Status == PlayerStatus.Waiting)
                     {
                         Winner = current_player;
-                        finish_reason = $"{current_player.Name} выложил все кости";
-                        break;
-                    }
-                }
-                else
-                {
-                    consecutive_passes++;
 
-                    if (consecutive_passes >= _players.Count && koloda.BoneCount == 0)
+                        finish_reason =
+                            $"{current_player.Name} выложил все кости";
+                    }
+                    else
                     {
-                        finish_reason = "Колода пуста, все игроки подряд пропустили ход";
+                        finish_reason =
+                            "Рыба – колода пуста, все игроки пропустили ход";
 
                         int winner_index = referee.WhoWinsByPoints(_players);
-                        Winner = winner_index == -1 ? null : _players[winner_index];
 
-                        break;
+                        Winner = winner_index == -1
+                            ? null
+                            : _players[winner_index];
                     }
+
+                    break;
                 }
 
-                referee.next_turn();
                 turn_number++;
 
-                if (!single_round || turn_number <= _players.Count)
+                // Завершение проверочного круга
+                if (single_round && turn_number > _players.Count)
                 {
-                    Console.WriteLine(
-                        $"Ход переходит к игроку {referee.CurrentHandler.Player.Name}"
-                    );
+                    break;
                 }
+
+                // Передача хода следующему игроку
+                referee.next_turn();
+
+                Console.WriteLine(
+                    $"Ход переходит к игроку {referee.CurrentHandler.Player.Name}"
+                );
             }
 
-            bool only_one_round_played = single_round && turn_number > _players.Count;
+            bool only_one_round_played =
+                single_round && turn_number > _players.Count;
+
+            Status = GameStatus.Finished;
 
             Console.WriteLine(only_one_round_played
                 ? "\n=== ИТОГ ПРОВЕРКИ ==="

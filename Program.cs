@@ -93,13 +93,26 @@ try
 
                 controller.start_game(players, single_round: false);
 
-                if (!Console.IsInputRedirected)
+                Console.WriteLine("\n1. Сыграть снова");
+                Console.WriteLine("0. Выйти");
+
+                string replay_choice;
+
+                do
                 {
-                    Console.WriteLine("\nНажми любую клавишу для выхода...");
-                    Console.ReadKey(true);
+                    Console.Write("Выбери 1 или 0: ");
+                    replay_choice = read_input();
+                }
+                while (replay_choice != "1" && replay_choice != "0");
+
+                if (replay_choice == "0")
+                {
+                    return;
                 }
 
-                return;
+                players.Clear();
+                bot_number = 1;
+                break;
 
             case "0":
                 return;
